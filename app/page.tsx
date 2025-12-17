@@ -35,6 +35,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<WikiSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [isLoadingCategory, setIsLoadingCategory] = useState(false);
 
   useEffect(() => {
     loadArticles();
@@ -65,10 +66,18 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const loadArticles = async () => {
-    setIsLoading(true);
+  const loadArticles = async (category?: string | null) => {
+    if (category) {
+      setIsLoadingCategory(true);
+    } else {
+      setIsLoading(true);
+    }
+
     try {
-      const res = await fetch('/api/curated');
+      const url = category
+        ? `/api/curated?category=${category}&limit=20`
+        : '/api/curated?limit=12';
+      const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
         setArticles(data.articles || []);
@@ -77,13 +86,25 @@ export default function Home() {
       console.error('Failed to load articles:', error);
     } finally {
       setIsLoading(false);
+      setIsLoadingCategory(false);
     }
   };
 
-  const filteredArticles = articles.filter((a) => {
-    const matchesFilter = filter ? a.category === filter : true;
-    return matchesFilter;
-  });
+  const handleCategoryClick = (category: string | null) => {
+    setFilter(category);
+    setSearchQuery('');
+    setSearchResults([]);
+    loadArticles(category);
+  };
+
+  const handleRefresh = () => {
+    setFilter(null);
+    loadArticles(null);
+  };
+
+  const filteredArticles = filter
+    ? articles.filter((a) => a.category === filter)
+    : articles;
 
   const categories = ['economics', 'politics', 'science'];
 
@@ -96,8 +117,7 @@ export default function Home() {
           <h1 className="text-4xl font-bold tracking-tight">WikiMind</h1>
         </div>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-6">
-          Curated knowledge from Wikipedia. Explore articles on Economics,
-          Politics & Science.
+          Explore Wikipedia with <span className="text-primary font-medium">Wiki-AI</span> — your partner to understand anything, easily.
         </p>
 
         {/* Search Bar */}
@@ -128,7 +148,8 @@ export default function Home() {
         <Button
           variant={filter === null ? 'default' : 'outline'}
           size="sm"
-          onClick={() => setFilter(null)}
+          onClick={() => handleCategoryClick(null)}
+          disabled={isLoadingCategory}
         >
           All
         </Button>
@@ -140,19 +161,23 @@ export default function Home() {
               key={cat}
               variant={filter === cat ? 'default' : 'outline'}
               size="sm"
-              onClick={() => setFilter(cat)}
+              onClick={() => handleCategoryClick(cat)}
+              disabled={isLoadingCategory}
               className="capitalize"
             >
               <Icon className={`h-4 w-4 mr-1 ${filter !== cat ? config.color : ''}`} />
               {cat}
+              {filter === cat && isLoadingCategory && (
+                <Loader2 className="h-3 w-3 ml-1 animate-spin" />
+              )}
             </Button>
           );
         })}
         <Button
           variant="ghost"
           size="sm"
-          onClick={loadArticles}
-          disabled={isLoading}
+          onClick={handleRefresh}
+          disabled={isLoading || isLoadingCategory}
           className="ml-2"
         >
           <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
