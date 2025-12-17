@@ -87,7 +87,7 @@ function PreviewPopup({ title, position, onClose }: PreviewPopupProps) {
   return createPortal(
     <div
       ref={popupRef}
-      className="fixed z-[9999] w-80 bg-zinc-900 border border-zinc-700 rounded-lg shadow-2xl overflow-hidden"
+      className="fixed z-[9999] w-80 bg-popover border border-border rounded-lg shadow-2xl overflow-hidden"
       style={{
         top: adjustedPosition.top,
         left: adjustedPosition.left,
@@ -104,14 +104,14 @@ function PreviewPopup({ title, position, onClose }: PreviewPopupProps) {
       `}</style>
 
       {isLoading ? (
-        <div className="p-4 flex items-center justify-center gap-2 text-zinc-400">
+        <div className="p-4 flex items-center justify-center gap-2 text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           <span className="text-sm">Loading preview...</span>
         </div>
       ) : preview ? (
         <>
           {preview.image && (
-            <div className="h-28 overflow-hidden bg-zinc-800">
+            <div className="h-28 overflow-hidden bg-muted">
               <img
                 src={preview.image}
                 alt={preview.title}
@@ -120,8 +120,8 @@ function PreviewPopup({ title, position, onClose }: PreviewPopupProps) {
             </div>
           )}
           <div className="p-3">
-            <h4 className="font-semibold text-sm mb-2 text-white leading-tight">{preview.title}</h4>
-            <p className="text-xs text-zinc-400 line-clamp-4 leading-relaxed">
+            <h4 className="font-semibold text-sm mb-2 text-foreground leading-tight">{preview.title}</h4>
+            <p className="text-xs text-muted-foreground line-clamp-4 leading-relaxed">
               {preview.summary || 'No summary available.'}
             </p>
             <p className="text-xs text-primary mt-2">Click to read full article →</p>
@@ -129,8 +129,8 @@ function PreviewPopup({ title, position, onClose }: PreviewPopupProps) {
         </>
       ) : (
         <div className="p-4">
-          <h4 className="font-semibold text-sm text-white">{title}</h4>
-          <p className="text-xs text-zinc-400 mt-1">Click to read article</p>
+          <h4 className="font-semibold text-sm text-foreground">{title}</h4>
+          <p className="text-xs text-muted-foreground mt-1">Click to read article</p>
         </div>
       )}
     </div>,

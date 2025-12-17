@@ -1,36 +1,100 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# WikiMind 🧠
 
-## Getting Started
+**Explore Wikipedia with Wiki-AI — your partner to understand anything, easily.**
 
-First, run the development server:
+![WikiMind Preview](public/preview.png)
 
+WikiMind is an AI-powered Wikipedia reader that transforms how you explore and understand knowledge. Browse curated articles across Economics, Politics, and Science, with an intelligent AI assistant ready to explain complex topics in simple terms.
+
+## ✨ Features
+
+### 🔍 Smart Wikipedia Search
+- Search any Wikipedia article directly from the homepage
+- Real-time search results as you type
+- Browse curated articles across three domains: Economics, Politics, and Science
+
+### 📖 Enhanced Reading Experience
+- Clean, distraction-free article layout
+- Interactive table of contents for easy navigation
+- Hover previews on Wikipedia links — see article summaries before clicking
+- All internal links stay within WikiMind for seamless browsing
+
+### 🤖 Wiki-AI Assistant
+- Built-in AI chatbot on every article page
+- Highlight any text and click "Explain Selection" for instant explanations
+- Ask questions about the article and get helpful answers
+- Powered by Google's Gemini AI
+
+### 🎲 Discover New Knowledge
+- Random curated articles on each page refresh
+- Click any category to explore 20+ articles in that domain
+- Fresh content every time you visit
+
+## 🛠️ Tech Stack
+
+- **Framework**: Next.js 15 (App Router)
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
+- **UI Components**: shadcn/ui
+- **AI**: Google Gemini API
+- **Data Source**: Wikipedia REST API
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Node.js 18+
+- Google Gemini API key
+
+### Installation
+
+1. Clone the repository:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/alecbideri/wikimind.git
+cd wikimind
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Install dependencies:
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. Create a `.env.local` file with your Gemini API key:
+```env
+GEMINI_API_KEY=your_api_key_here
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. Run the development server:
+```bash
+npm run dev
+```
 
-## Learn More
+5. Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-To learn more about Next.js, take a look at the following resources:
+## 📁 Project Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+wikimind/
+├── app/
+│   ├── api/           # API routes (curated, search, chat, etc.)
+│   ├── read/[title]/  # Article reading page
+│   └── page.tsx       # Homepage
+├── components/
+│   ├── ui/            # shadcn/ui components
+│   └── wiki-link-preview.tsx  # Hover preview component
+├── lib/
+│   ├── gemini.ts      # Gemini AI integration
+│   └── wikipedia.ts   # Wikipedia API helpers
+└── public/
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🤝 Contributing
 
-## Deploy on Vercel
+Contributions are welcome! Feel free to open issues or submit pull requests.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 📄 License
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT License — feel free to use this project for learning or building your own applications.
+
+---
+
+Built with ❤️ using Next.js and Google Gemini AI

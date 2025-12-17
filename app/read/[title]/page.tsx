@@ -230,7 +230,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
         </p>
 
         <div className="w-full max-w-md mb-6">
-          <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+          <div className="h-2 bg-muted rounded-full overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-violet-500 to-purple-500 transition-all duration-500 ease-out"
               style={{ width: `${loadingProgress}%` }}
@@ -341,7 +341,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
             className="absolute bottom-16 left-4 right-4 h-[70vh] border-0 bg-card flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-4 border-b border-zinc-800 flex items-center gap-2">
+            <div className="p-4 border-b border-border flex items-center gap-2">
               <Brain className="h-5 w-5 text-primary" />
               <span className="font-semibold">Wiki-AI</span>
             </div>
@@ -353,13 +353,13 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
                     className={`${msg.role === 'user' ? 'ml-8' : 'mr-8'}`}
                   >
                     <div
-                      className={`p-3 text-sm ${msg.role === 'user'
+                      className={`p-3 text-sm rounded-lg ${msg.role === 'user'
                         ? 'bg-primary text-primary-foreground ml-auto'
-                        : 'bg-zinc-800'
+                        : 'bg-muted'
                         }`}
                     >
                       {msg.role === 'assistant' ? (
-                        <div className="prose prose-invert prose-sm max-w-none [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4 [&_code]:bg-zinc-700 [&_code]:px-1 [&_pre]:bg-zinc-900 [&_pre]:p-2">
+                        <div className="prose dark:prose-invert prose-sm max-w-none [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4 [&_code]:bg-muted-foreground/20 [&_code]:px-1 [&_pre]:bg-muted [&_pre]:p-2">
                           <ReactMarkdown>{msg.content}</ReactMarkdown>
                         </div>
                       ) : (
@@ -376,7 +376,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
                 )}
               </div>
             </ScrollArea>
-            <div className="p-3 border-t border-zinc-800">
+            <div className="p-3 border-t border-border">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -493,7 +493,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
         <aside className="hidden lg:block w-[28rem] shrink-0">
           <div className="sticky top-20">
             <Card className="border-0 bg-card/50 h-[calc(100vh-6rem)] flex flex-col">
-              <div className="p-4 border-b border-zinc-800 flex items-center gap-2">
+              <div className="p-4 border-b border-border flex items-center gap-2">
                 <Brain className="h-5 w-5 text-primary" />
                 <span className="font-semibold">Wiki-AI</span>
                 <span className="text-xs text-muted-foreground ml-auto">Reading Assistant</span>
@@ -506,13 +506,13 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
                       className={`${msg.role === 'user' ? 'ml-8' : ''}`}
                     >
                       <div
-                        className={`p-4 text-sm leading-relaxed ${msg.role === 'user'
+                        className={`p-4 text-sm leading-relaxed rounded-lg ${msg.role === 'user'
                           ? 'bg-primary text-primary-foreground'
-                          : 'bg-zinc-800/80'
+                          : 'bg-muted'
                           }`}
                       >
                         {msg.role === 'assistant' ? (
-                          <div className="prose prose-invert prose-sm max-w-none [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:mb-3 [&_li]:mb-1 [&_code]:bg-zinc-700 [&_code]:px-1 [&_pre]:bg-zinc-900 [&_pre]:p-2 [&_strong]:text-primary [&_h1]:text-lg [&_h2]:text-base [&_h3]:text-sm">
+                          <div className="prose dark:prose-invert prose-sm max-w-none [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:mb-3 [&_li]:mb-1 [&_code]:bg-muted-foreground/20 [&_code]:px-1 [&_pre]:bg-muted [&_pre]:p-2 [&_strong]:text-primary [&_h1]:text-lg [&_h2]:text-base [&_h3]:text-sm">
                             <ReactMarkdown>{msg.content}</ReactMarkdown>
                           </div>
                         ) : (
@@ -529,7 +529,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
                   )}
                 </div>
               </div>
-              <div className="p-4 border-t border-zinc-800">
+              <div className="p-4 border-t border-border">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();

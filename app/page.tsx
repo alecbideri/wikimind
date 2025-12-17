@@ -290,7 +290,7 @@ export default function Home() {
 
                 <CardContent className="p-4 pt-0 flex gap-2">
                   <Link href={`/read/${encodeURIComponent(article.title)}`}>
-                    <Button size="sm" variant="default" className="h-7 text-xs px-3">
+                    <Button size="sm" variant="default" className="h-7 text-xs px-3 cursor-pointer">
                       Read Article
                     </Button>
                   </Link>
