@@ -16,6 +16,12 @@ interface Article {
   image?: string;
 }
 
+interface WikiSearchResult {
+  title: string;
+  pageid: number;
+  snippet?: string;
+}
+
 const categoryConfig: Record<string, { icon: typeof Brain; color: string; bgColor: string }> = {
   economics: { icon: TrendingUp, color: 'text-green-500', bgColor: 'bg-green-500/10' },
   politics: { icon: Landmark, color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
@@ -27,10 +33,37 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<WikiSearchResult[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
 
   useEffect(() => {
     loadArticles();
   }, []);
+
+  // Debounced Wikipedia search
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}&limit=12`);
+        if (res.ok) {
+          const data = await res.json();
+          setSearchResults(data.results || []);
+        }
+      } catch (error) {
+        console.error('Search failed:', error);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const loadArticles = async () => {
     setIsLoading(true);
@@ -49,11 +82,7 @@ export default function Home() {
 
   const filteredArticles = articles.filter((a) => {
     const matchesFilter = filter ? a.category === filter : true;
-    const matchesSearch = searchQuery
-      ? a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      a.summary.toLowerCase().includes(searchQuery.toLowerCase())
-      : true;
-    return matchesFilter && matchesSearch;
+    return matchesFilter;
   });
 
   const categories = ['economics', 'politics', 'science'];
@@ -129,6 +158,52 @@ export default function Home() {
           <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
         </Button>
       </div>
+
+      {/* Wikipedia Search Results */}
+      {searchQuery && (
+        <div className="mb-8">
+          <div className="flex items-center gap-2 mb-4">
+            <h2 className="text-lg font-semibold">Wikipedia Results</h2>
+            {isSearching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+            <span className="text-sm text-muted-foreground">
+              for &quot;{searchQuery}&quot;
+            </span>
+          </div>
+
+          {searchResults.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {searchResults.map((result) => (
+                <Link key={result.pageid} href={`/read/${encodeURIComponent(result.title)}`}>
+                  <Card className="border-0 bg-card/50 hover:bg-accent/30 transition-colors cursor-pointer h-full">
+                    <CardHeader className="p-4">
+                      <div className="flex items-start gap-2">
+                        <Search className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                        <div>
+                          <CardTitle className="text-base line-clamp-1">{result.title}</CardTitle>
+                          {result.snippet && (
+                            <CardDescription className="text-xs line-clamp-2 mt-1">
+                              {result.snippet}
+                            </CardDescription>
+                          )}
+                        </div>
+                      </div>
+                    </CardHeader>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          ) : !isSearching ? (
+            <Card className="border-0 bg-card/50 p-6 text-center">
+              <p className="text-muted-foreground text-sm">No Wikipedia articles found for &quot;{searchQuery}&quot;</p>
+            </Card>
+          ) : null}
+        </div>
+      )}
+
+      {/* Curated Articles Section */}
+      {!searchQuery && (
+        <h2 className="text-lg font-semibold mb-4">Curated Articles</h2>
+      )}
 
       {/* Articles Grid */}
       {isLoading ? (
