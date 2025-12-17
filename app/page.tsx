@@ -1,65 +1,223 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { Brain, Loader2, ExternalLink, RefreshCw, TrendingUp, Landmark, FlaskConical, Search, X } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+
+interface Article {
+  category: string;
+  title: string;
+  summary: string;
+  url: string;
+  image?: string;
+}
+
+const categoryConfig: Record<string, { icon: typeof Brain; color: string; bgColor: string }> = {
+  economics: { icon: TrendingUp, color: 'text-green-500', bgColor: 'bg-green-500/10' },
+  politics: { icon: Landmark, color: 'text-blue-500', bgColor: 'bg-blue-500/10' },
+  science: { icon: FlaskConical, color: 'text-purple-500', bgColor: 'bg-purple-500/10' },
+};
 
 export default function Home() {
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [filter, setFilter] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    loadArticles();
+  }, []);
+
+  const loadArticles = async () => {
+    setIsLoading(true);
+    try {
+      const res = await fetch('/api/curated');
+      if (res.ok) {
+        const data = await res.json();
+        setArticles(data.articles || []);
+      }
+    } catch (error) {
+      console.error('Failed to load articles:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const filteredArticles = articles.filter((a) => {
+    const matchesFilter = filter ? a.category === filter : true;
+    const matchesSearch = searchQuery
+      ? a.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      a.summary.toLowerCase().includes(searchQuery.toLowerCase())
+      : true;
+    return matchesFilter && matchesSearch;
+  });
+
+  const categories = ['economics', 'politics', 'science'];
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen">
+      {/* Header */}
+      <div className="text-center py-10">
+        <div className="flex items-center justify-center gap-3 mb-4">
+          <Brain className="h-10 w-10 text-primary" />
+          <h1 className="text-4xl font-bold tracking-tight">WikiMind</h1>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-6">
+          Curated knowledge from Wikipedia. Explore articles on Economics,
+          Politics & Science.
+        </p>
+
+        {/* Search Bar */}
+        <div className="max-w-md mx-auto relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            type="text"
+            placeholder="Search articles..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 pr-10 h-11 bg-card/50 border-border/50 focus:border-primary"
+          />
+          {searchQuery && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-0"
+              onClick={() => setSearchQuery('')}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
         </div>
-      </main>
+      </div>
+
+      {/* Category Filters */}
+      <div className="flex items-center justify-center gap-2 mb-8">
+        <Button
+          variant={filter === null ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setFilter(null)}
+        >
+          All
+        </Button>
+        {categories.map((cat) => {
+          const config = categoryConfig[cat];
+          const Icon = config.icon;
+          return (
+            <Button
+              key={cat}
+              variant={filter === cat ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setFilter(cat)}
+              className="capitalize"
+            >
+              <Icon className={`h-4 w-4 mr-1 ${filter !== cat ? config.color : ''}`} />
+              {cat}
+            </Button>
+          );
+        })}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={loadArticles}
+          disabled={isLoading}
+          className="ml-2"
+        >
+          <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+        </Button>
+      </div>
+
+      {/* Articles Grid */}
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[...Array(10)].map((_, i) => (
+            <Card key={i} className="border-0 bg-card/50 animate-pulse">
+              <div className="h-32 bg-muted"></div>
+              <CardHeader className="p-4">
+                <div className="h-5 bg-muted w-3/4 mb-2"></div>
+                <div className="h-3 bg-muted w-full"></div>
+                <div className="h-3 bg-muted w-5/6"></div>
+              </CardHeader>
+            </Card>
+          ))}
+        </div>
+      ) : filteredArticles.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredArticles.map((article, i) => {
+            const config = categoryConfig[article.category];
+            const Icon = config?.icon || Brain;
+            return (
+              <Card
+                key={i}
+                className="border-0 bg-card/50 hover:bg-accent/30 transition-colors overflow-hidden group"
+              >
+                {/* Image */}
+                <Link href={`/read/${encodeURIComponent(article.title)}`}>
+                  {article.image ? (
+                    <div className="h-32 overflow-hidden bg-muted cursor-pointer">
+                      <img
+                        src={article.image}
+                        alt={article.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                    </div>
+                  ) : (
+                    <div className={`h-32 ${config?.bgColor || 'bg-muted'} flex items-center justify-center cursor-pointer`}>
+                      <Icon className={`h-12 w-12 ${config?.color || 'text-muted-foreground'} opacity-50`} />
+                    </div>
+                  )}
+                </Link>
+
+                <CardHeader className="p-4 pb-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <Link href={`/read/${encodeURIComponent(article.title)}`}>
+                      <CardTitle className="text-base line-clamp-1 hover:text-primary cursor-pointer">{article.title}</CardTitle>
+                    </Link>
+                    <Badge
+                      variant="outline"
+                      className={`shrink-0 text-xs capitalize ${config?.color}`}
+                    >
+                      {article.category}
+                    </Badge>
+                  </div>
+                  <CardDescription className="text-xs line-clamp-3">
+                    {article.summary}
+                  </CardDescription>
+                </CardHeader>
+
+                <CardContent className="p-4 pt-0 flex gap-2">
+                  <Link href={`/read/${encodeURIComponent(article.title)}`}>
+                    <Button size="sm" variant="default" className="h-7 text-xs px-3">
+                      Read Article
+                    </Button>
+                  </Link>
+                  <a
+                    href={article.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Button size="sm" variant="ghost" className="h-7 text-xs px-2">
+                      <ExternalLink className="h-3 w-3" />
+                    </Button>
+                  </a>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      ) : (
+        <Card className="border-0 bg-card/50 p-12 text-center">
+          <p className="text-muted-foreground">No articles found. Click refresh to try again.</p>
+        </Card>
+      )}
+
+      {/* Footer */}
+      <div className="text-center py-8 mt-8 text-xs text-muted-foreground">
+        <p>Content sourced from Wikipedia • Curated for learning</p>
+      </div>
     </div>
   );
 }

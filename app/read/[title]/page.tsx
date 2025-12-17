@@ -1,0 +1,557 @@
+'use client';
+
+import { useState, useEffect, use, useCallback } from 'react';
+import Link from 'next/link';
+import ReactMarkdown from 'react-markdown';
+import { ArrowLeft, ExternalLink, Loader2, List, X, BookOpen, Brain, Sparkles, MessageCircle, Send, Lightbulb } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Input } from '@/components/ui/input';
+
+interface Section {
+  id: string;
+  title: string;
+  level: number;
+  content: string;
+}
+
+interface Article {
+  title: string;
+  summary: string;
+  image?: string;
+  url: string;
+  sections: Section[];
+}
+
+interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+const funFacts = [
+  "Wikipedia has over 60 million articles in 300+ languages",
+  "The first Wikipedia article was posted on January 15, 2001",
+  "Wikipedia is the 7th most visited website in the world",
+  "Over 280,000 editors contribute to Wikipedia monthly",
+  "English Wikipedia has over 6.7 million articles",
+  "Wikipedia is available in over 300 languages",
+  "The longest Wikipedia article is about the United States",
+  "Wikipedia gets about 1.7 billion unique visitors per month",
+];
+
+export default function ReadPage({ params }: { params: Promise<{ title: string }> }) {
+  const { title } = use(params);
+  const [article, setArticle] = useState<Article | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [showToc, setShowToc] = useState(false);
+  const [activeSection, setActiveSection] = useState('introduction');
+  const [loadingProgress, setLoadingProgress] = useState(0);
+  const [funFactIndex, setFunFactIndex] = useState(0);
+
+  // Chat state
+  const [showChat, setShowChat] = useState(true);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [inputMessage, setInputMessage] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const [selectedText, setSelectedText] = useState('');
+
+  useEffect(() => {
+    loadArticle();
+  }, [title]);
+
+  useEffect(() => {
+    if (isLoading) {
+      const interval = setInterval(() => {
+        setFunFactIndex((prev) => (prev + 1) % funFacts.length);
+      }, 3000);
+      return () => clearInterval(interval);
+    }
+  }, [isLoading]);
+
+  useEffect(() => {
+    if (isLoading) {
+      setLoadingProgress(0);
+      const interval = setInterval(() => {
+        setLoadingProgress((prev) => {
+          if (prev >= 90) return prev;
+          return prev + Math.random() * 15;
+        });
+      }, 500);
+      return () => clearInterval(interval);
+    } else {
+      setLoadingProgress(100);
+    }
+  }, [isLoading]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const sections = document.querySelectorAll('[data-section]');
+      let current = 'introduction';
+
+      sections.forEach((section) => {
+        const rect = section.getBoundingClientRect();
+        if (rect.top <= 100) {
+          current = section.getAttribute('data-section') || current;
+        }
+      });
+
+      setActiveSection(current);
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Handle text selection
+  useEffect(() => {
+    const handleSelection = () => {
+      const selection = window.getSelection();
+      if (selection && selection.toString().trim().length > 0) {
+        setSelectedText(selection.toString().trim());
+      }
+    };
+
+    document.addEventListener('mouseup', handleSelection);
+    return () => document.removeEventListener('mouseup', handleSelection);
+  }, []);
+
+  const loadArticle = async () => {
+    setIsLoading(true);
+    try {
+      const decodedTitle = decodeURIComponent(title);
+      const res = await fetch(`/api/read/${encodeURIComponent(decodedTitle)}`);
+      if (res.ok) {
+        const data = await res.json();
+        setArticle(data);
+        // Add welcome message
+        setMessages([{
+          id: '1',
+          role: 'assistant',
+          content: `👋 Hi! I'm **Wiki-AI**, your Wikipedia reading companion for **${data.title}**.\n\n**Tip:** Highlight any text in the article, then click "Explain Selection" to have me explain it!\n\nYou can also ask me any questions about this topic.`
+        }]);
+      }
+    } catch (error) {
+      console.error('Failed to load article:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const scrollToSection = (sectionId: string) => {
+    const element = document.querySelector(`[data-section="${sectionId}"]`);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    setShowToc(false);
+  };
+
+  const sendMessage = useCallback(async (content: string) => {
+    if (!content.trim() || isSending) return;
+
+    const userMessage: ChatMessage = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: content.trim(),
+    };
+
+    setMessages(prev => [...prev, userMessage]);
+    setInputMessage('');
+    setIsSending(true);
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: content,
+          context: article?.title || decodeURIComponent(title),
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const assistantMessage: ChatMessage = {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: data.response || 'Sorry, I could not generate a response.',
+        };
+        setMessages(prev => [...prev, assistantMessage]);
+      } else {
+        throw new Error('Failed to get response');
+      }
+    } catch (error) {
+      console.error('Chat error:', error);
+      setMessages(prev => [...prev, {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: '❌ Sorry, I encountered an error. Please try again.',
+      }]);
+    } finally {
+      setIsSending(false);
+    }
+  }, [isSending, article, title]);
+
+  const explainSelection = () => {
+    if (selectedText) {
+      sendMessage(`Please explain this in simple terms:\n\n"${selectedText}"`);
+      setSelectedText('');
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[70vh] px-4">
+        <div className="relative mb-8">
+          <div className="absolute inset-0 animate-ping opacity-20">
+            <Brain className="h-20 w-20 text-primary" />
+          </div>
+          <div className="relative animate-pulse">
+            <Brain className="h-20 w-20 text-primary" />
+          </div>
+          <div className="absolute -top-2 -right-2">
+            <Sparkles className="h-6 w-6 text-yellow-500 animate-bounce" />
+          </div>
+        </div>
+
+        <h2 className="text-xl font-semibold mb-2 text-center">
+          Loading {decodeURIComponent(title)}
+        </h2>
+        <p className="text-sm text-muted-foreground mb-6 flex items-center">
+          <BookOpen className="h-4 w-4 mr-2" />
+          Fetching knowledge from Wikipedia
+          <span className="inline-flex ml-1">
+            <span className="animate-bounce" style={{ animationDelay: '0ms' }}>.</span>
+            <span className="animate-bounce" style={{ animationDelay: '150ms' }}>.</span>
+            <span className="animate-bounce" style={{ animationDelay: '300ms' }}>.</span>
+          </span>
+        </p>
+
+        <div className="w-full max-w-md mb-6">
+          <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-violet-500 to-purple-500 transition-all duration-500 ease-out"
+              style={{ width: `${loadingProgress}%` }}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground mt-2 text-center">
+            {loadingProgress < 30 && "Connecting to Wikipedia..."}
+            {loadingProgress >= 30 && loadingProgress < 60 && "Fetching article sections..."}
+            {loadingProgress >= 60 && loadingProgress < 90 && "Processing content..."}
+            {loadingProgress >= 90 && "Almost there..."}
+          </p>
+        </div>
+
+        <Card className="border-0 bg-card/50 p-4 max-w-md">
+          <p className="text-xs text-muted-foreground text-center">
+            <span className="text-primary font-medium">Did you know?</span>
+            <br />
+            <span className="transition-opacity duration-500">{funFacts[funFactIndex]}</span>
+          </p>
+        </Card>
+
+        <Link href="/" className="mt-6">
+          <Button variant="ghost" size="sm">
+            <ArrowLeft className="h-4 w-4 mr-2" /> Cancel
+          </Button>
+        </Link>
+      </div>
+    );
+  }
+
+  if (!article) {
+    return (
+      <div className="text-center py-20">
+        <h2 className="text-xl font-semibold mb-4">Article not found</h2>
+        <Link href="/">
+          <Button variant="outline">
+            <ArrowLeft className="h-4 w-4 mr-2" /> Back to Home
+          </Button>
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative">
+      {/* Mobile TOC Toggle */}
+      <Button
+        variant="outline"
+        size="icon"
+        className="fixed bottom-4 left-4 z-50 lg:hidden shadow-lg"
+        onClick={() => setShowToc(!showToc)}
+      >
+        {showToc ? <X className="h-4 w-4" /> : <List className="h-4 w-4" />}
+      </Button>
+
+      {/* Mobile Chat Toggle */}
+      <Button
+        variant="default"
+        size="icon"
+        className="fixed bottom-4 right-4 z-50 lg:hidden shadow-lg"
+        onClick={() => setShowChat(!showChat)}
+      >
+        <MessageCircle className="h-4 w-4" />
+      </Button>
+
+      {/* Selection Explain Button */}
+      {selectedText && (
+        <div className="fixed bottom-20 right-4 z-50 lg:bottom-4 lg:right-[340px]">
+          <Button
+            size="sm"
+            onClick={explainSelection}
+            className="shadow-lg bg-violet-600 hover:bg-violet-700"
+          >
+            <Lightbulb className="h-4 w-4 mr-2" />
+            Explain Selection
+          </Button>
+        </div>
+      )}
+
+      {/* Mobile TOC Overlay */}
+      {showToc && (
+        <div className="fixed inset-0 bg-black/80 z-40 lg:hidden" onClick={() => setShowToc(false)}>
+          <Card className="absolute bottom-16 left-4 right-4 max-h-[60vh] overflow-auto border-0 bg-card p-4">
+            <h3 className="font-semibold mb-3">Contents</h3>
+            <nav className="space-y-1">
+              {article.sections.map((section) => (
+                <button
+                  key={section.id}
+                  onClick={() => scrollToSection(section.id)}
+                  className={`block w-full text-left text-sm py-1 transition-colors ${section.level > 1 ? 'pl-4' : ''
+                    } ${activeSection === section.id
+                      ? 'text-primary font-medium'
+                      : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                >
+                  {section.title}
+                </button>
+              ))}
+            </nav>
+          </Card>
+        </div>
+      )}
+
+      {/* Mobile Chat Overlay */}
+      {showChat && (
+        <div className="fixed inset-0 bg-black/80 z-40 lg:hidden" onClick={() => setShowChat(false)}>
+          <Card
+            className="absolute bottom-16 left-4 right-4 h-[70vh] border-0 bg-card flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-zinc-800 flex items-center gap-2">
+              <Brain className="h-5 w-5 text-primary" />
+              <span className="font-semibold">Wiki-AI</span>
+            </div>
+            <ScrollArea className="flex-1 p-3">
+              <div className="space-y-4">
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`${msg.role === 'user' ? 'ml-8' : 'mr-8'}`}
+                  >
+                    <div
+                      className={`p-3 text-sm ${msg.role === 'user'
+                        ? 'bg-primary text-primary-foreground ml-auto'
+                        : 'bg-zinc-800'
+                        }`}
+                    >
+                      {msg.role === 'assistant' ? (
+                        <div className="prose prose-invert prose-sm max-w-none [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4 [&_code]:bg-zinc-700 [&_code]:px-1 [&_pre]:bg-zinc-900 [&_pre]:p-2">
+                          <ReactMarkdown>{msg.content}</ReactMarkdown>
+                        </div>
+                      ) : (
+                        msg.content
+                      )}
+                    </div>
+                  </div>
+                ))}
+                {isSending && (
+                  <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Thinking...
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
+            <div className="p-3 border-t border-zinc-800">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendMessage(inputMessage);
+                }}
+                className="flex gap-2"
+              >
+                <Input
+                  value={inputMessage}
+                  onChange={(e) => setInputMessage(e.target.value)}
+                  placeholder="Ask about the article..."
+                  className="flex-1 text-sm"
+                  disabled={isSending}
+                />
+                <Button type="submit" size="icon" disabled={isSending || !inputMessage.trim()}>
+                  <Send className="h-4 w-4" />
+                </Button>
+              </form>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      <div className="flex gap-8 lg:gap-12">
+        {/* Desktop TOC Sidebar */}
+        <aside className="hidden lg:block w-48 shrink-0">
+          <div className="sticky top-20">
+            <Card className="border-0 bg-card/50 p-4">
+              <h3 className="font-semibold mb-3 text-sm">Contents</h3>
+              <ScrollArea className="h-[calc(100vh-12rem)]">
+                <nav className="space-y-1">
+                  {article.sections.map((section) => (
+                    <button
+                      key={section.id}
+                      onClick={() => scrollToSection(section.id)}
+                      className={`block w-full text-left text-xs py-1.5 transition-colors ${section.level > 1 ? 'pl-3 text-xs' : ''
+                        } ${activeSection === section.id
+                          ? 'text-primary font-medium'
+                          : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                    >
+                      {section.title}
+                    </button>
+                  ))}
+                </nav>
+              </ScrollArea>
+            </Card>
+          </div>
+        </aside>
+
+        {/* Main Content */}
+        <article className="flex-1 min-w-0">
+          <Link href="/">
+            <Button variant="ghost" size="sm" className="mb-4">
+              <ArrowLeft className="h-4 w-4 mr-2" /> Back
+            </Button>
+          </Link>
+
+          <header className="mb-8">
+            {article.image && (
+              <div className="w-full h-48 mb-6 overflow-hidden bg-muted">
+                <img
+                  src={article.image}
+                  alt={article.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+            <h1 className="text-3xl font-bold mb-4">{article.title}</h1>
+            <a
+              href={article.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center text-sm text-primary hover:underline"
+            >
+              View on Wikipedia <ExternalLink className="h-3 w-3 ml-1" />
+            </a>
+          </header>
+
+          <div className="prose prose-invert max-w-none">
+            {article.sections.map((section) => (
+              <section
+                key={section.id}
+                data-section={section.id}
+                className="mb-8 scroll-mt-20"
+              >
+                <h2
+                  className={`font-semibold mb-4 ${section.level === 1 ? 'text-2xl' : section.level === 2 ? 'text-xl' : 'text-lg'
+                    }`}
+                >
+                  {section.title}
+                </h2>
+                <div
+                  className="text-sm leading-relaxed text-muted-foreground [&_p]:mb-4 [&_a]:text-primary [&_a]:hover:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_table]:w-full [&_table]:my-4 [&_th]:text-left [&_th]:p-2 [&_th]:border-b [&_td]:p-2 [&_td]:border-b"
+                  dangerouslySetInnerHTML={{ __html: section.content }}
+                />
+              </section>
+            ))}
+          </div>
+
+          <footer className="mt-12 pt-8 border-t border-zinc-800 text-center">
+            <p className="text-xs text-muted-foreground">
+              Content from Wikipedia, the free encyclopedia
+            </p>
+            <Link href="/">
+              <Button variant="outline" size="sm" className="mt-4">
+                <ArrowLeft className="h-4 w-4 mr-2" /> Back to Articles
+              </Button>
+            </Link>
+          </footer>
+        </article>
+
+        {/* Desktop Chat Sidebar */}
+        <aside className="hidden lg:block w-[28rem] shrink-0">
+          <div className="sticky top-20">
+            <Card className="border-0 bg-card/50 h-[calc(100vh-6rem)] flex flex-col">
+              <div className="p-4 border-b border-zinc-800 flex items-center gap-2">
+                <Brain className="h-5 w-5 text-primary" />
+                <span className="font-semibold">Wiki-AI</span>
+                <span className="text-xs text-muted-foreground ml-auto">Reading Assistant</span>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className="space-y-4">
+                  {messages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`${msg.role === 'user' ? 'ml-8' : ''}`}
+                    >
+                      <div
+                        className={`p-4 text-sm leading-relaxed ${msg.role === 'user'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-zinc-800/80'
+                          }`}
+                      >
+                        {msg.role === 'assistant' ? (
+                          <div className="prose prose-invert prose-sm max-w-none [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:mb-3 [&_li]:mb-1 [&_code]:bg-zinc-700 [&_code]:px-1 [&_pre]:bg-zinc-900 [&_pre]:p-2 [&_strong]:text-primary [&_h1]:text-lg [&_h2]:text-base [&_h3]:text-sm">
+                            <ReactMarkdown>{msg.content}</ReactMarkdown>
+                          </div>
+                        ) : (
+                          msg.content
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  {isSending && (
+                    <div className="flex items-center gap-2 text-muted-foreground text-sm p-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Thinking...
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="p-4 border-t border-zinc-800">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    sendMessage(inputMessage);
+                  }}
+                  className="flex gap-2"
+                >
+                  <Input
+                    value={inputMessage}
+                    onChange={(e) => setInputMessage(e.target.value)}
+                    placeholder="Ask about the article..."
+                    className="flex-1"
+                    disabled={isSending}
+                  />
+                  <Button type="submit" size="icon" disabled={isSending || !inputMessage.trim()}>
+                    <Send className="h-4 w-4" />
+                  </Button>
+                </form>
+              </div>
+            </Card>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
