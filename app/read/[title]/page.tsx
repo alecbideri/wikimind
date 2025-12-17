@@ -280,32 +280,32 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
       <Button
         variant="outline"
         size="icon"
-        className="fixed bottom-4 left-4 z-50 lg:hidden shadow-lg"
+        className="fixed bottom-3 left-3 z-50 lg:hidden shadow-lg h-12 w-12 shrink-0"
         onClick={() => setShowToc(!showToc)}
       >
-        {showToc ? <X className="h-4 w-4" /> : <List className="h-4 w-4" />}
+        {showToc ? <X className="h-5 w-5" /> : <List className="h-5 w-5" />}
       </Button>
 
       {/* Mobile Chat Toggle */}
       <Button
         variant="default"
         size="icon"
-        className="fixed bottom-4 right-4 z-50 lg:hidden shadow-lg"
+        className="fixed bottom-3 right-3 z-50 lg:hidden shadow-lg h-12 w-12 shrink-0"
         onClick={() => setShowChat(!showChat)}
       >
-        <MessageCircle className="h-4 w-4" />
+        <MessageCircle className="h-5 w-5" />
       </Button>
 
       {/* Selection Explain Button */}
       {selectedText && (
-        <div className="fixed bottom-20 right-4 z-50 lg:bottom-4 lg:right-[340px]">
+        <div className="fixed bottom-[4.5rem] right-3 z-50 lg:bottom-4 lg:right-[340px]">
           <Button
             size="sm"
             onClick={explainSelection}
-            className="shadow-lg bg-violet-600 hover:bg-violet-700"
+            className="shadow-lg bg-violet-600 hover:bg-violet-700 text-xs"
           >
-            <Lightbulb className="h-4 w-4 mr-2" />
-            Explain Selection
+            <Lightbulb className="h-4 w-4 mr-1" />
+            Explain
           </Button>
         </div>
       )}
@@ -313,7 +313,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
       {/* Mobile TOC Overlay */}
       {showToc && (
         <div className="fixed inset-0 bg-black/80 z-40 lg:hidden" onClick={() => setShowToc(false)}>
-          <Card className="absolute bottom-16 left-4 right-4 max-h-[60vh] overflow-auto border-0 bg-card p-4">
+          <Card className="absolute bottom-[4.5rem] left-2 right-2 max-h-[60vh] overflow-auto border-0 bg-card p-4">
             <h3 className="font-semibold mb-3">Contents</h3>
             <nav className="space-y-1">
               {article.sections.map((section) => (
@@ -338,7 +338,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
       {showChat && (
         <div className="fixed inset-0 bg-black/80 z-40 lg:hidden" onClick={() => setShowChat(false)}>
           <Card
-            className="absolute bottom-16 left-4 right-4 h-[70vh] border-0 bg-card flex flex-col"
+            className="absolute bottom-[4.5rem] left-2 right-2 h-[65vh] border-0 bg-card flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 border-b border-border flex items-center gap-2">
@@ -445,7 +445,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
                 />
               </div>
             )}
-            <h1 className="text-3xl font-bold mb-4">{article.title}</h1>
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold mb-4 break-words">{article.title}</h1>
             <a
               href={article.url}
               target="_blank"

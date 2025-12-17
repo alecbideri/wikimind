@@ -144,7 +144,7 @@ export default function Home() {
       </div>
 
       {/* Category Filters */}
-      <div className="flex items-center justify-center gap-2 mb-8">
+      <div className="flex items-center justify-start sm:justify-center gap-2 mb-8 overflow-x-auto pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 scrollbar-hide">
         <Button
           variant={filter === null ? 'default' : 'outline'}
           size="sm"
