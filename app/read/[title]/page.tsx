@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
+import { WikiContent } from '@/components/wiki-link-preview';
 
 interface Section {
   id: string;
@@ -468,9 +469,9 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
                 >
                   {section.title}
                 </h2>
-                <div
+                <WikiContent
+                  html={section.content}
                   className="text-sm leading-relaxed text-muted-foreground [&_p]:mb-4 [&_a]:text-primary [&_a]:hover:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_table]:w-full [&_table]:my-4 [&_th]:text-left [&_th]:p-2 [&_th]:border-b [&_td]:p-2 [&_td]:border-b"
-                  dangerouslySetInnerHTML={{ __html: section.content }}
                 />
               </section>
             ))}
