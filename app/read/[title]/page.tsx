@@ -3,12 +3,15 @@
 import { useState, useEffect, use, useCallback } from 'react';
 import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
-import { ArrowLeft, ExternalLink, Loader2, List, X, BookOpen, Brain, Sparkles, MessageCircle, Send, Lightbulb } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Loader2, List, X, BookOpen, Brain, Sparkles, MessageCircle, Send, Lightbulb, GraduationCap, Trophy, Layers, FileText, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { WikiContent } from '@/components/wiki-link-preview';
+import { QuizPanel } from '@/components/quiz-panel';
+import { FlashcardStack } from '@/components/flashcard-stack';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface Section {
   id: string;
@@ -57,6 +60,10 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
   const [inputMessage, setInputMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [selectedText, setSelectedText] = useState('');
+
+  // Study panel state
+  const [showStudy, setShowStudy] = useState(false);
+  const [activeStudyTab, setActiveStudyTab] = useState<'quiz' | 'flashcards'>('quiz');
 
   useEffect(() => {
     loadArticle();
@@ -167,7 +174,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: content,
-          context: article?.title || decodeURIComponent(title),
+          title: article?.title || decodeURIComponent(title),
         }),
       });
 
@@ -199,6 +206,16 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
       sendMessage(`Please explain this in simple terms:\n\n"${selectedText}"`);
       setSelectedText('');
     }
+  };
+
+  // Quick summarize function
+  const summarizeArticle = (style: 'tldr' | 'short' | 'detailed') => {
+    const prompts = {
+      tldr: `Give me a TL;DR summary of this article in 2-3 sentences.`,
+      short: `Summarize the key points of this article in one paragraph.`,
+      detailed: `Provide a detailed summary of this article with the main points, key facts, and important takeaways formatted with bullet points.`,
+    };
+    sendMessage(prompts[style]);
   };
 
   if (isLoading) {
@@ -489,66 +506,145 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
           </footer>
         </article>
 
-        {/* Desktop Chat Sidebar */}
+        {/* Desktop Sidebar with Tabs */}
         <aside className="hidden lg:block w-[28rem] shrink-0">
           <div className="sticky top-20">
             <Card className="border-0 bg-card/50 h-[calc(100vh-6rem)] flex flex-col">
-              <div className="p-4 border-b border-border flex items-center gap-2">
-                <Brain className="h-5 w-5 text-primary" />
-                <span className="font-semibold">Wiki-AI</span>
-                <span className="text-xs text-muted-foreground ml-auto">Reading Assistant</span>
-              </div>
-              <div className="flex-1 overflow-y-auto p-4">
-                <div className="space-y-4">
-                  {messages.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`${msg.role === 'user' ? 'ml-8' : ''}`}
-                    >
-                      <div
-                        className={`p-4 text-sm leading-relaxed rounded-lg ${msg.role === 'user'
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted'
-                          }`}
-                      >
-                        {msg.role === 'assistant' ? (
-                          <div className="prose dark:prose-invert prose-sm max-w-none [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:mb-3 [&_li]:mb-1 [&_code]:bg-muted-foreground/20 [&_code]:px-1 [&_pre]:bg-muted [&_pre]:p-2 [&_strong]:text-primary [&_h1]:text-lg [&_h2]:text-base [&_h3]:text-sm">
-                            <ReactMarkdown>{msg.content}</ReactMarkdown>
+              <Tabs defaultValue="chat" className="flex flex-col h-full">
+                <TabsList className="w-full grid grid-cols-2 shrink-0">
+                  <TabsTrigger value="chat" className="flex items-center gap-2">
+                    <Brain className="h-4 w-4" />
+                    Chat
+                  </TabsTrigger>
+                  <TabsTrigger value="study" className="flex items-center gap-2">
+                    <GraduationCap className="h-4 w-4" />
+                    Study
+                  </TabsTrigger>
+                </TabsList>
+
+                {/* Chat Tab */}
+                <TabsContent value="chat" className="flex-1 flex flex-col mt-0 overflow-hidden">
+                  <div className="p-3 border-b border-border flex items-center gap-2">
+                    <Brain className="h-4 w-4 text-primary" />
+                    <span className="text-sm font-medium">Wiki-AI</span>
+                    <span className="text-xs text-muted-foreground ml-auto">Reading Assistant</span>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-4">
+                    <div className="space-y-4">
+                      {messages.map((msg) => (
+                        <div
+                          key={msg.id}
+                          className={`${msg.role === 'user' ? 'ml-8' : ''}`}
+                        >
+                          <div
+                            className={`p-4 text-sm leading-relaxed rounded-lg ${msg.role === 'user'
+                              ? 'bg-primary text-primary-foreground'
+                              : 'bg-muted'
+                              }`}
+                          >
+                            {msg.role === 'assistant' ? (
+                              <div className="prose dark:prose-invert prose-sm max-w-none [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:mb-3 [&_li]:mb-1 [&_code]:bg-muted-foreground/20 [&_code]:px-1 [&_pre]:bg-muted [&_pre]:p-2 [&_strong]:text-primary [&_h1]:text-lg [&_h2]:text-base [&_h3]:text-sm">
+                                <ReactMarkdown>{msg.content}</ReactMarkdown>
+                              </div>
+                            ) : (
+                              msg.content
+                            )}
                           </div>
-                        ) : (
-                          msg.content
-                        )}
-                      </div>
+                        </div>
+                      ))}
+                      {isSending && (
+                        <div className="flex items-center gap-2 text-muted-foreground text-sm p-2">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Thinking...
+                        </div>
+                      )}
                     </div>
-                  ))}
-                  {isSending && (
-                    <div className="flex items-center gap-2 text-muted-foreground text-sm p-2">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Thinking...
+                  </div>
+                  <div className="p-4 border-t border-border space-y-3">
+                    {/* Quick Actions */}
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-xs h-7"
+                        onClick={() => summarizeArticle('tldr')}
+                        disabled={isSending}
+                      >
+                        <Zap className="h-3 w-3 mr-1" />
+                        TL;DR
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-xs h-7"
+                        onClick={() => summarizeArticle('short')}
+                        disabled={isSending}
+                      >
+                        <FileText className="h-3 w-3 mr-1" />
+                        Summary
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-xs h-7"
+                        onClick={() => summarizeArticle('detailed')}
+                        disabled={isSending}
+                      >
+                        <BookOpen className="h-3 w-3 mr-1" />
+                        Detailed
+                      </Button>
                     </div>
-                  )}
-                </div>
-              </div>
-              <div className="p-4 border-t border-border">
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    sendMessage(inputMessage);
-                  }}
-                  className="flex gap-2"
-                >
-                  <Input
-                    value={inputMessage}
-                    onChange={(e) => setInputMessage(e.target.value)}
-                    placeholder="Ask about the article..."
-                    className="flex-1"
-                    disabled={isSending}
-                  />
-                  <Button type="submit" size="icon" disabled={isSending || !inputMessage.trim()}>
-                    <Send className="h-4 w-4" />
-                  </Button>
-                </form>
-              </div>
+                    {/* Chat Input */}
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        sendMessage(inputMessage);
+                      }}
+                      className="flex gap-2"
+                    >
+                      <Input
+                        value={inputMessage}
+                        onChange={(e) => setInputMessage(e.target.value)}
+                        placeholder="Ask about the article..."
+                        className="flex-1"
+                        disabled={isSending}
+                      />
+                      <Button type="submit" size="icon" disabled={isSending || !inputMessage.trim()}>
+                        <Send className="h-4 w-4" />
+                      </Button>
+                    </form>
+                  </div>
+                </TabsContent>
+
+                {/* Study Tab */}
+                <TabsContent value="study" className="flex-1 flex flex-col mt-0 overflow-hidden">
+                  <div className="p-3 border-b border-border flex items-center gap-2">
+                    <GraduationCap className="h-4 w-4 text-green-500" />
+                    <span className="text-sm font-medium">Active Learning</span>
+                    <span className="text-xs text-muted-foreground ml-auto">Test your knowledge</span>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-4">
+                    <Tabs defaultValue="quiz" className="w-full">
+                      <TabsList className="w-full grid grid-cols-2 mb-4">
+                        <TabsTrigger value="quiz" className="text-xs">
+                          <Trophy className="h-3 w-3 mr-1" />
+                          Quiz
+                        </TabsTrigger>
+                        <TabsTrigger value="flashcards" className="text-xs">
+                          <Layers className="h-3 w-3 mr-1" />
+                          Flashcards
+                        </TabsTrigger>
+                      </TabsList>
+                      <TabsContent value="quiz">
+                        <QuizPanel title={article.title} />
+                      </TabsContent>
+                      <TabsContent value="flashcards">
+                        <FlashcardStack title={article.title} />
+                      </TabsContent>
+                    </Tabs>
+                  </div>
+                </TabsContent>
+              </Tabs>
             </Card>
           </div>
         </aside>

@@ -1,24 +1,21 @@
-import OpenAI from 'openai';
+import { GoogleGenAI } from '@google/genai';
 
-// DeepSeek uses OpenAI-compatible API
-const openai = new OpenAI({
-  apiKey: process.env.DEEPSEEK_API_KEY || '',
-  baseURL: 'https://api.deepseek.com',
-});
+// Initialize Gemini AI with free model
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
 
-const MODEL = 'deepseek-chat';
+// Use gemini-2.5-flash - the free tier model
+const MODEL = 'gemini-2.5-flash';
 
 // Generate text response
 export async function generateText(prompt: string): Promise<string> {
   try {
-    const response = await openai.chat.completions.create({
+    const response = await ai.models.generateContent({
       model: MODEL,
-      messages: [{ role: 'user', content: prompt }],
-      max_tokens: 2000,
+      contents: prompt,
     });
-    return response.choices[0]?.message?.content || '';
+    return response.text || '';
   } catch (error) {
-    console.error('DeepSeek generateText error:', error);
+    console.error('Gemini generateText error:', error);
     throw error;
   }
 }
@@ -35,10 +32,25 @@ export async function summarize(content: string, style: 'tldr' | 'short' | 'deta
 }
 
 // Generate flashcards from content
-export async function generateFlashcards(content: string, count = 5): Promise<{ question: string; answer: string }[]> {
-  const prompt = `Generate ${count} flashcards from this content. Return as JSON array with "question" and "answer" fields only, no markdown code blocks:
+export async function generateFlashcards(content: string, count = 5): Promise<{ question: string; answer: string; hint?: string }[]> {
+  const prompt = `You are an expert educator creating study flashcards. Analyze the following content and create ${count} high-quality flashcards that test understanding of key concepts.
 
-${content}`;
+CONTENT:
+${content}
+
+INSTRUCTIONS:
+- Create questions that test understanding, not just recall
+- Answers should be concise but complete
+- Include a helpful hint for difficult concepts
+- Focus on the most important information
+
+Return ONLY a JSON array with no markdown formatting. Each object must have:
+- "question": The question to ask
+- "answer": The complete answer
+- "hint": A subtle clue to help remember (optional)
+
+Example format:
+[{"question": "What is...?", "answer": "It is...", "hint": "Think about..."}]`;
 
   try {
     const response = await generateText(prompt);
@@ -55,10 +67,27 @@ export async function generateQuiz(content: string, count = 5): Promise<{
   question: string;
   options: string[];
   correctIndex: number;
+  explanation: string;
 }[]> {
-  const prompt = `Generate ${count} multiple choice quiz questions from this content. Return as JSON array with "question", "options" (array of 4 choices), and "correctIndex" (0-3) fields only, no markdown code blocks:
+  const prompt = `You are an expert educator creating a multiple-choice quiz. Analyze the following content and create ${count} challenging but fair quiz questions.
 
-${content}`;
+CONTENT:
+${content}
+
+INSTRUCTIONS:
+- Questions should test understanding, not just memorization
+- All 4 options should be plausible (no obviously wrong answers)
+- Include a clear explanation for why the correct answer is right
+- Focus on the most important concepts
+
+Return ONLY a JSON array with no markdown formatting. Each object must have:
+- "question": The quiz question
+- "options": Array of exactly 4 answer choices
+- "correctIndex": Index (0-3) of the correct answer
+- "explanation": Brief explanation of why this answer is correct
+
+Example format:
+[{"question": "What...?", "options": ["A", "B", "C", "D"], "correctIndex": 0, "explanation": "A is correct because..."}]`;
 
   try {
     const response = await generateText(prompt);
@@ -70,73 +99,33 @@ ${content}`;
   }
 }
 
-// Extract entities for knowledge graph
-export async function extractEntities(content: string): Promise<{
-  entities: { name: string; type: string }[];
-  relationships: { from: string; to: string; relation: string }[];
-}> {
-  const prompt = `Extract entities and relationships from this content for a knowledge graph. Return as JSON with "entities" (array of {name, type}) and "relationships" (array of {from, to, relation}), no markdown code blocks:
-
-${content}`;
-
-  try {
-    const response = await generateText(prompt);
-    const cleaned = response.replace(/```json\n?|\n?```/g, '').trim();
-    return JSON.parse(cleaned);
-  } catch (error) {
-    console.error('Entity extraction error:', error);
-    return { entities: [], relationships: [] };
-  }
-}
-
 // Chat with context
 export async function chat(
   message: string,
   context: string,
   history: { role: 'user' | 'assistant'; content: string }[] = []
 ): Promise<string> {
-  const systemPrompt = `You are WikiMind, an AI assistant that helps users understand Wikipedia content. Use the following context to answer questions accurately:
+  // Build conversation with context
+  const systemContext = `You are WikiMind, an AI assistant that helps users understand Wikipedia content. Use the following article context to answer questions accurately. Be helpful, accurate, and cite information from the context when possible.
 
-CONTEXT:
-${context}
+ARTICLE CONTEXT:
+${context}`;
 
-Be helpful, accurate, and cite information from the context when possible.`;
+  // Build the conversation prompt
+  let conversationPrompt = systemContext + '\n\n';
 
-  const messages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
-    { role: 'system', content: systemPrompt },
-    ...history.map((h) => ({
-      role: h.role as 'user' | 'assistant',
-      content: h.content,
-    })),
-    { role: 'user', content: message },
-  ];
+  // Add history
+  for (const msg of history) {
+    conversationPrompt += `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}\n\n`;
+  }
+
+  // Add current message
+  conversationPrompt += `User: ${message}\n\nAssistant:`;
 
   try {
-    const response = await openai.chat.completions.create({
-      model: MODEL,
-      messages,
-      max_tokens: 2000,
-    });
-    return response.choices[0]?.message?.content || '';
+    return await generateText(conversationPrompt);
   } catch (error) {
     console.error('Chat error:', error);
     throw error;
   }
-}
-
-// Cross-reference multiple articles
-export async function crossReference(articles: { title: string; content: string }[]): Promise<string> {
-  const articleTexts = articles.map((a) => `## ${a.title}\n${a.content}`).join('\n\n---\n\n');
-
-  const prompt = `Analyze these Wikipedia articles and find:
-1. Common themes and connections
-2. Contradictions or differences
-3. Key relationships between topics
-
-Articles:
-${articleTexts}
-
-Provide a structured analysis.`;
-
-  return generateText(prompt);
 }
