@@ -113,11 +113,11 @@ export default function Home() {
       {/* Header */}
       <div className="text-center py-10">
         <div className="flex items-center justify-center gap-3 mb-4">
-          <Brain className="h-10 w-10 text-primary" />
+          <Brain className="h-10 w-10 text-accent-blue" />
           <h1 className="text-4xl font-bold tracking-tight">WikiMind</h1>
         </div>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-6">
-          Explore Wikipedia with <span className="text-primary font-medium">Wiki-AI</span> — your partner to understand anything, easily.
+          Explore Wikipedia with <span className="text-accent-blue font-medium">Wiki-AI</span> — your partner to understand anything, easily.
         </p>
 
         {/* Search Bar */}
@@ -202,7 +202,7 @@ export default function Home() {
                   <Card className="border-0 bg-card/50 hover:bg-accent/30 transition-colors cursor-pointer h-full">
                     <CardHeader className="p-4">
                       <div className="flex items-start gap-2">
-                        <Search className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                        <Search className="h-4 w-4 text-accent-blue mt-0.5 shrink-0" />
                         <div>
                           <CardTitle className="text-base line-clamp-1">{result.title}</CardTitle>
                           {result.snippet && (

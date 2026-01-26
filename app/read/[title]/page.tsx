@@ -223,10 +223,10 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
       <div className="flex flex-col items-center justify-center min-h-[70vh] px-4">
         <div className="relative mb-8">
           <div className="absolute inset-0 animate-ping opacity-20">
-            <Brain className="h-20 w-20 text-primary" />
+            <Brain className="h-20 w-20 text-accent-blue" />
           </div>
           <div className="relative animate-pulse">
-            <Brain className="h-20 w-20 text-primary" />
+            <Brain className="h-20 w-20 text-accent-blue" />
           </div>
           <div className="absolute -top-2 -right-2">
             <Sparkles className="h-6 w-6 text-yellow-500 animate-bounce" />
@@ -249,7 +249,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
         <div className="w-full max-w-md mb-6">
           <div className="h-2 bg-muted rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-violet-500 to-purple-500 transition-all duration-500 ease-out"
+              className="h-full bg-primary transition-all duration-500 ease-out"
               style={{ width: `${loadingProgress}%` }}
             />
           </div>
@@ -263,7 +263,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
 
         <Card className="border-0 bg-card/50 p-4 max-w-md">
           <p className="text-xs text-muted-foreground text-center">
-            <span className="text-primary font-medium">Did you know?</span>
+            <span className="text-accent-blue font-medium">Did you know?</span>
             <br />
             <span className="transition-opacity duration-500">{funFacts[funFactIndex]}</span>
           </p>
@@ -339,7 +339,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
                   onClick={() => scrollToSection(section.id)}
                   className={`block w-full text-left text-sm py-1 transition-colors ${section.level > 1 ? 'pl-4' : ''
                     } ${activeSection === section.id
-                      ? 'text-primary font-medium'
+                      ? 'text-accent-blue font-medium'
                       : 'text-muted-foreground hover:text-foreground'
                     }`}
                 >
@@ -359,7 +359,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 border-b border-border flex items-center gap-2">
-              <Brain className="h-5 w-5 text-primary" />
+              <Brain className="h-5 w-5 text-accent-blue" />
               <span className="font-semibold">Wiki-AI</span>
             </div>
             <ScrollArea className="flex-1 p-3">
@@ -431,7 +431,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
                       onClick={() => scrollToSection(section.id)}
                       className={`block w-full text-left text-xs py-1.5 transition-colors ${section.level > 1 ? 'pl-3 text-xs' : ''
                         } ${activeSection === section.id
-                          ? 'text-primary font-medium'
+                          ? 'text-accent-blue font-medium'
                           : 'text-muted-foreground hover:text-foreground'
                         }`}
                     >
@@ -467,7 +467,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
               href={article.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center text-sm text-primary hover:underline"
+              className="inline-flex items-center text-sm text-accent-blue hover:underline"
             >
               View on Wikipedia <ExternalLink className="h-3 w-3 ml-1" />
             </a>
@@ -488,7 +488,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
                 </h2>
                 <WikiContent
                   html={section.content}
-                  className="text-sm leading-relaxed text-muted-foreground [&_p]:mb-4 [&_a]:text-primary [&_a]:hover:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_table]:w-full [&_table]:my-4 [&_th]:text-left [&_th]:p-2 [&_th]:border-b [&_td]:p-2 [&_td]:border-b"
+                  className="text-sm leading-relaxed text-muted-foreground [&_p]:mb-4 [&_a]:text-accent-blue [&_a]:hover:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 [&_table]:w-full [&_table]:my-4 [&_th]:text-left [&_th]:p-2 [&_th]:border-b [&_td]:p-2 [&_td]:border-b"
                 />
               </section>
             ))}
@@ -525,7 +525,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
                 {/* Chat Tab */}
                 <TabsContent value="chat" className="flex-1 flex flex-col mt-0 overflow-hidden">
                   <div className="p-3 border-b border-border flex items-center gap-2">
-                    <Brain className="h-4 w-4 text-primary" />
+                    <Brain className="h-4 w-4 text-accent-blue" />
                     <span className="text-sm font-medium">Wiki-AI</span>
                     <span className="text-xs text-muted-foreground ml-auto">Reading Assistant</span>
                   </div>
@@ -543,7 +543,7 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
                               }`}
                           >
                             {msg.role === 'assistant' ? (
-                              <div className="prose dark:prose-invert prose-sm max-w-none [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:mb-3 [&_li]:mb-1 [&_code]:bg-muted-foreground/20 [&_code]:px-1 [&_pre]:bg-muted [&_pre]:p-2 [&_strong]:text-primary [&_h1]:text-lg [&_h2]:text-base [&_h3]:text-sm">
+                              <div className="prose dark:prose-invert prose-sm max-w-none [&_p]:mb-3 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-4 [&_ol]:mb-3 [&_li]:mb-1 [&_code]:bg-muted-foreground/20 [&_code]:px-1 [&_pre]:bg-muted [&_pre]:p-2 [&_strong]:text-accent-blue [&_h1]:text-lg [&_h2]:text-base [&_h3]:text-sm">
                                 <ReactMarkdown>{msg.content}</ReactMarkdown>
                               </div>
                             ) : (

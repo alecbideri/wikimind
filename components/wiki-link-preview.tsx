@@ -124,7 +124,7 @@ function PreviewPopup({ title, position, onClose }: PreviewPopupProps) {
             <p className="text-xs text-muted-foreground line-clamp-4 leading-relaxed">
               {preview.summary || 'No summary available.'}
             </p>
-            <p className="text-xs text-primary mt-2">Click to read full article →</p>
+            <p className="text-xs text-accent-blue mt-2">Click to read full article →</p>
           </div>
         </>
       ) : (

@@ -1,21 +1,22 @@
-import { GoogleGenAI } from '@google/genai';
+import OpenAI from 'openai';
 
-// Initialize Gemini AI with free model
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+const openai = new OpenAI({
+  baseURL: 'https://api.deepseek.com',
+  apiKey: process.env.DEEPSEEK_API_KEY || '',
+});
 
-// Use gemini-2.5-flash - the free tier model
-const MODEL = 'gemini-2.5-flash';
+const MODEL = 'deepseek-chat';
 
 // Generate text response
 export async function generateText(prompt: string): Promise<string> {
   try {
-    const response = await ai.models.generateContent({
+    const response = await openai.chat.completions.create({
       model: MODEL,
-      contents: prompt,
+      messages: [{ role: 'user', content: prompt }],
     });
-    return response.text || '';
+    return response.choices[0]?.message?.content || '';
   } catch (error) {
-    console.error('Gemini generateText error:', error);
+    console.error('DeepSeek generateText error:', error);
     throw error;
   }
 }
@@ -105,25 +106,30 @@ export async function chat(
   context: string,
   history: { role: 'user' | 'assistant'; content: string }[] = []
 ): Promise<string> {
-  // Build conversation with context
   const systemContext = `You are WikiMind, an AI assistant that helps users understand Wikipedia content. Use the following article context to answer questions accurately. Be helpful, accurate, and cite information from the context when possible.
 
 ARTICLE CONTEXT:
 ${context}`;
 
-  // Build the conversation prompt
-  let conversationPrompt = systemContext + '\n\n';
+  // Build messages array for OpenAI-compatible API
+  const messages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
+    { role: 'system', content: systemContext },
+  ];
 
   // Add history
   for (const msg of history) {
-    conversationPrompt += `${msg.role === 'user' ? 'User' : 'Assistant'}: ${msg.content}\n\n`;
+    messages.push({ role: msg.role, content: msg.content });
   }
 
   // Add current message
-  conversationPrompt += `User: ${message}\n\nAssistant:`;
+  messages.push({ role: 'user', content: message });
 
   try {
-    return await generateText(conversationPrompt);
+    const response = await openai.chat.completions.create({
+      model: MODEL,
+      messages,
+    });
+    return response.choices[0]?.message?.content || '';
   } catch (error) {
     console.error('Chat error:', error);
     throw error;

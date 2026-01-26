@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getFullArticle } from '@/lib/wikipedia';
-import { chat } from '@/lib/gemini';
+import { chat } from '@/lib/deepseek';
 
 export async function POST(request: NextRequest) {
   try {
