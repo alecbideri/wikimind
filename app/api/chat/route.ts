@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getFullArticle } from '@/lib/wikipedia';
-import { chat } from '@/lib/deepseek';
+import { chat, chatWithCustomKey } from '@/lib/deepseek';
+import { chatWithGeminiKey } from '@/lib/gemini';
 
 export async function POST(request: NextRequest) {
   try {
-    const { message, title, content: directContent, history = [] } = await request.json();
+    const { message, title, content: directContent, history = [], customApiKey, provider } = await request.json();
 
     if (!message) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
@@ -24,7 +25,20 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const response = await chat(message, context, history);
+    let response: string;
+
+    // Use custom API key if provided, with selected provider
+    if (customApiKey) {
+      if (provider === 'gemini') {
+        response = await chatWithGeminiKey(message, context, history, customApiKey);
+      } else {
+        response = await chatWithCustomKey(message, context, history, customApiKey);
+      }
+    } else {
+      // Use default (DeepSeek)
+      response = await chat(message, context, history);
+    }
+
     return NextResponse.json({ response });
   } catch (error) {
     console.error('Chat API error:', error);

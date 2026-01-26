@@ -3,7 +3,7 @@
 import { useState, useEffect, use, useCallback } from 'react';
 import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
-import { ArrowLeft, ExternalLink, Loader2, List, X, BookOpen, Brain, Sparkles, MessageCircle, Send, Lightbulb, GraduationCap, Trophy, Layers, FileText, Zap } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Loader2, List, X, BookOpen, Brain, Sparkles, MessageCircle, Send, Lightbulb, GraduationCap, Trophy, Layers, FileText, Zap, Key, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -64,6 +64,12 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
   // Study panel state
   const [showStudy, setShowStudy] = useState(false);
   const [activeStudyTab, setActiveStudyTab] = useState<'quiz' | 'flashcards'>('quiz');
+
+  // BYOK (Bring Your Own Key) state
+  const [showByok, setShowByok] = useState(true);
+  const [customApiKey, setCustomApiKey] = useState('');
+  const [isKeySet, setIsKeySet] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState<'deepseek' | 'gemini'>('deepseek');
 
   useEffect(() => {
     loadArticle();
@@ -175,6 +181,8 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
         body: JSON.stringify({
           message: content,
           title: article?.title || decodeURIComponent(title),
+          customApiKey: isKeySet ? customApiKey : undefined,
+          provider: isKeySet ? selectedProvider : undefined,
         }),
       });
 
@@ -524,10 +532,102 @@ export default function ReadPage({ params }: { params: Promise<{ title: string }
 
                 {/* Chat Tab */}
                 <TabsContent value="chat" className="flex-1 flex flex-col mt-0 overflow-hidden">
-                  <div className="p-3 border-b border-border flex items-center gap-2">
-                    <Brain className="h-4 w-4 text-accent-blue" />
-                    <span className="text-sm font-medium">Wiki-AI</span>
-                    <span className="text-xs text-muted-foreground ml-auto">Reading Assistant</span>
+                  <div className="p-3 border-b border-border">
+                    <div className="flex items-center gap-2">
+                      <Brain className="h-4 w-4 text-accent-blue" />
+                      <span className="text-sm font-medium">Wiki-AI</span>
+                      <div className="ml-auto flex items-center gap-2">
+                        {/* Live status indicator */}
+                        <div className="flex items-center gap-1.5">
+                          <span className="relative flex h-2 w-2">
+                            <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isKeySet ? 'bg-green-400' : 'bg-accent-blue'}`}></span>
+                            <span className={`relative inline-flex rounded-full h-2 w-2 ${isKeySet ? 'bg-green-500' : 'bg-accent-blue'}`}></span>
+                          </span>
+                          <span className="text-xs text-muted-foreground">{isKeySet ? 'BYOK' : 'Live'}</span>
+                        </div>
+                        {/* BYOK Button */}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => setShowByok(!showByok)}
+                        >
+                          <Key className={`h-3.5 w-3.5 ${isKeySet ? 'text-green-500' : ''}`} />
+                        </Button>
+                      </div>
+                    </div>
+                    {/* BYOK Input Panel */}
+                    {showByok && (
+                      <div className="mt-3 p-3 bg-muted/50 rounded-lg border border-border">
+                        <div className="mb-3 p-2 bg-accent-blue/10 rounded border border-accent-blue/20">
+                          <p className="text-xs text-foreground font-medium mb-1">
+                            🔑 If AI not responding, bring your own key!
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Your key stays in your browser only — we never store it on our servers.
+                          </p>
+                        </div>
+                        <p className="text-xs text-muted-foreground mb-2">
+                          Select provider:
+                        </p>
+                        {/* Provider Selector */}
+                        <div className="flex gap-1 mb-3">
+                          <Button
+                            variant={selectedProvider === 'deepseek' ? 'default' : 'outline'}
+                            size="sm"
+                            className="flex-1 h-7 text-xs"
+                            onClick={() => setSelectedProvider('deepseek')}
+                          >
+                            DeepSeek
+                          </Button>
+                          <Button
+                            variant={selectedProvider === 'gemini' ? 'default' : 'outline'}
+                            size="sm"
+                            className="flex-1 h-7 text-xs"
+                            onClick={() => setSelectedProvider('gemini')}
+                          >
+                            Gemini
+                          </Button>
+                        </div>
+                        <div className="flex gap-2">
+                          <Input
+                            type="password"
+                            placeholder={selectedProvider === 'deepseek' ? 'sk-...' : 'AIza...'}
+                            value={customApiKey}
+                            onChange={(e) => setCustomApiKey(e.target.value)}
+                            className="flex-1 h-8 text-xs"
+                          />
+                          <Button
+                            size="sm"
+                            className="h-8 px-3"
+                            onClick={() => {
+                              setIsKeySet(customApiKey.length > 0);
+                              setShowByok(false);
+                            }}
+                          >
+                            {customApiKey ? <Check className="h-3.5 w-3.5" /> : 'Set'}
+                          </Button>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {selectedProvider === 'deepseek'
+                            ? 'Get key from platform.deepseek.com'
+                            : 'Get key from aistudio.google.com'}
+                        </p>
+                        {isKeySet && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="mt-2 h-6 text-xs text-destructive"
+                            onClick={() => {
+                              setCustomApiKey('');
+                              setIsKeySet(false);
+                            }}
+                          >
+                            Clear Key
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1 overflow-y-auto p-4">
                     <div className="space-y-4">

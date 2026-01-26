@@ -135,3 +135,42 @@ ${context}`;
     throw error;
   }
 }
+
+// Chat with custom API key (BYOK)
+export async function chatWithCustomKey(
+  message: string,
+  context: string,
+  history: { role: 'user' | 'assistant'; content: string }[] = [],
+  customApiKey: string
+): Promise<string> {
+  const customClient = new OpenAI({
+    baseURL: 'https://api.deepseek.com',
+    apiKey: customApiKey,
+  });
+
+  const systemContext = `You are WikiMind, an AI assistant that helps users understand Wikipedia content. Use the following article context to answer questions accurately. Be helpful, accurate, and cite information from the context when possible.
+
+ARTICLE CONTEXT:
+${context}`;
+
+  const messages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
+    { role: 'system', content: systemContext },
+  ];
+
+  for (const msg of history) {
+    messages.push({ role: msg.role, content: msg.content });
+  }
+
+  messages.push({ role: 'user', content: message });
+
+  try {
+    const response = await customClient.chat.completions.create({
+      model: MODEL,
+      messages,
+    });
+    return response.choices[0]?.message?.content || '';
+  } catch (error) {
+    console.error('Chat with custom key error:', error);
+    throw error;
+  }
+}
